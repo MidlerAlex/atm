@@ -81,9 +81,12 @@ def request_money(amount_money: float, input_amount: float | None = None) -> flo
 
         if user_request <= 0:
             print("Сумма должна быть положительной")
+            continue
 
-        elif user_request > amount_money:
+        if user_request > amount_money:
             print("Недостаточно средств")
+            input_amount = None
+            continue
         else:
             amount_money -= user_request
             print(f"Вы сняли со счета: {user_request:.2f}")
@@ -138,13 +141,15 @@ def get_operation() -> dict[int, Callable[[float], float]]:
         1: request_money,
         2: put_money,
         3: balance,
-        4: choose_card,
-        5: transition_between_card_and_bank_account
+        4: transition_between_card_and_card,
+        5: transition_between_card_and_bank_account,
+        6: transition_between_bank_accounts
 
     }
 
 
 def choice_bank_account(current_bank_account: str | None, user) -> dict[str, Any]:
+    user = user.copy()
     if current_bank_account is not None:
         bank_accounts = list(filter(lambda x: x['id'] != current_bank_account, user["bank_accounts"]))
         user["bank_accounts"] = bank_accounts
@@ -172,7 +177,12 @@ def choice_operation(operation: dict[int, Callable[[float], float]], entity_type
     :param entity_type: тип источник денег, 1 - банковская карта, 2 - банковский счет
     :return:
     """
-    bank_account_operation = "Доступные операции:\n 1 - Снятие со счета\n 2 - Пополнение счета\n 3 - Баланс\n 0 - Вернуться в главное меню"
+    bank_account_operation = ("Доступные операции:"
+                              "\n 1 - Снятие со счета"
+                              "\n 2 - Пополнение счета"
+                              "\n 3 - Баланс"
+                              "\n 4 - Перевод на банковский счет"
+                              "\n 0 - Вернуться в главное меню")
     card_operation = ("Доступные операции:"
                       "\n 1 - Снятие с карты"
                       "\n 2 - Пополнение карты"
@@ -261,6 +271,17 @@ def menu() -> int:
         return user_request
 
 
+def bank_account_manager(client, operation):
+    chose_operation = choice_operation(operation, 2)
+    match chose_operation:
+        case 1 | 2 | 3:
+            bank_account_flow(client, operation, chose_operation)
+        case 4:
+            primary_bank_account = choice_bank_account(None, client)
+            bank_account = choice_bank_account(primary_bank_account['id'], client)
+            transition_between_bank_accounts(client, primary_bank_account, bank_account)
+
+
 def bank_account_flow(client,
                       operation,
                       chose_operation=None,
@@ -279,6 +300,33 @@ def bank_account_flow(client,
         return
 
 
+def transition_between_bank_accounts(client, primary_bank_account, bank_account):
+    user_request = input("Введите сумму для снятия: ")
+
+    while True:
+        try:
+            user_request = float(user_request)
+
+        except ValueError:
+            print("Требуется ввести число")
+
+        if user_request <= 0:
+            print("Сумма должна быть положительной")
+
+        if primary_bank_account["balance"] < user_request:
+            print("Не хватает средств")
+
+        else:
+            break
+
+        user_request = input("Введите сумму для снятия: ")
+
+    primary_balance = request_money(primary_bank_account["balance"], user_request)
+    bank_account_balance = put_money(bank_account["balance"], user_request)
+    save(client, bank_account, bank_account_balance)
+    save(client, primary_bank_account, primary_balance)
+
+
 def card_manager(client, primary_card, chose_operation, operation):
     match chose_operation:
         case 1 | 2 | 3:
@@ -291,13 +339,13 @@ def card_manager(client, primary_card, chose_operation, operation):
 
 def transition_between_card_and_bank_account(client, primary_card):
     primary_bank_account = get_card_bank_account(client, primary_card)
-    bank_account = choice_bank_account(primary_bank_account, client)
+    bank_account = choice_bank_account(primary_bank_account["id"], client)
     user_request = input("Введите сумму для пополнения: ")
 
     while True:
         try:
             user_request = float(user_request)
-            break
+
         except ValueError:
             print("Требуется ввести число")
         if user_request <= 0:
@@ -306,11 +354,13 @@ def transition_between_card_and_bank_account(client, primary_card):
         if primary_bank_account["balance"] < user_request:
             print("Не хватает средств")
 
+        else:
+            break
         user_request = input("Введите сумму для пополнения: ")
 
     primary_balance = card_request_money(primary_bank_account['balance'], user_request)
-    put_money(bank_account["balance"], user_request)
-    save(client, bank_account, bank_account["balance"])
+    bank_account_balance = put_money(bank_account["balance"], user_request)
+    save(client, bank_account, bank_account_balance)
     save(client, primary_bank_account, primary_balance)
 
 
@@ -323,14 +373,17 @@ def transition_between_card_and_card(client, primary_card):
     while True:
         try:
             user_request = float(user_request)
-            break
         except ValueError:
             print("Требуется ввести число")
+
         if user_request <= 0:
             print("Сумма должна быть положительной")
 
         if primary_bank_account["balance"] < user_request:
             print("Не хватает средств")
+
+        else:
+            break
 
         user_request = input("Введите сумму для пополнения: ")
 
@@ -411,7 +464,7 @@ def main() -> None:
             chose_operation = choice_operation(operation, user_request)
             card_manager(client, card, chose_operation, operation)
         elif user_request == 2:
-            bank_account_flow(client, operation)
+            bank_account_manager(client, operation)
 
         user_request = menu()
     print("Работа завершена!")

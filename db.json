@@ -3,16 +3,16 @@
         "id": 1,
         "bank_accounts": [
             {
-                "id": "12456789",
-                "balance": 243.0
+                "id": "124567891",
+                "balance": 1300.0
             },
             {
                 "id": "987654321",
-                "balance": 1770.0
+                "balance": 1050.0
             },
             {
                 "id": "835478345783",
-                "balance": 78.0
+                "balance": 990.0
             }
         ],
         "cards": [
@@ -29,7 +29,7 @@
             {
                 "number": "333",
                 "pin_code": "4567",
-                "bank_account_id": "12456789"
+                "bank_account_id": "124567891"
             }
         ]
     },
