@@ -18,6 +18,10 @@ def get_clients(client_id=None) -> dict[str, Any] | None:
 
 
 def request_card_number(client: dict[str, Any]) -> str | None:
+    if not "cards" in client:
+        print("К ваше счету нет привязанных карт")
+        raise KeyError
+
     card_number = input("Введите номер банковской карты: ")
 
     while True:
@@ -136,18 +140,6 @@ def authorize() -> dict[str, Any]:
     raise ValueError("Исчерпан лимит попыток авторизации")
 
 
-def get_operation() -> dict[int, Callable[[float], float]]:
-    return {
-        1: request_money,
-        2: put_money,
-        3: balance,
-        4: transition_between_card_and_card,
-        5: transition_between_card_and_bank_account,
-        6: transition_between_bank_accounts
-
-    }
-
-
 def choice_bank_account(current_bank_account: str | None, user) -> dict[str, Any]:
     user = user.copy()
     if current_bank_account is not None:
@@ -170,31 +162,33 @@ def choice_bank_account(current_bank_account: str | None, user) -> dict[str, Any
             continue
 
 
-def choice_operation(operation: dict[int, Callable[[float], float]], entity_type: int) -> int:
+def choice_operation(entity_type: int) -> int:
     """
 
     :param operation: список доступных операций
     :param entity_type: тип источник денег, 1 - банковская карта, 2 - банковский счет
     :return:
     """
-    bank_account_operation = ("Доступные операции:"
-                              "\n 1 - Снятие со счета"
-                              "\n 2 - Пополнение счета"
-                              "\n 3 - Баланс"
-                              "\n 4 - Перевод на банковский счет"
-                              "\n 0 - Вернуться в главное меню")
-    card_operation = ("Доступные операции:"
-                      "\n 1 - Снятие с карты"
-                      "\n 2 - Пополнение карты"
-                      "\n 3 - Баланс"
-                      "\n 4 - Перевод на другую карту"
-                      "\n 5 - Перевод на банковский счет"
-                      "\n 0 - Вернуться в главное меню"
-                      )
-    operations = [card_operation, bank_account_operation]
+    bank_account_menu = {
+        1: "Снятие со счета",
+        2: "Пополнение счета",
+        3: "Баланс",
+        4: "Перевод на бансковский счет",
+        0: "Вернуться в главное меню"
+    }
 
-    print(operations[entity_type - 1])
-    print()
+    card_menu = {
+        1: "Снятие с карты",
+        2: "Пополнение карты",
+        3: "Баланс",
+        4: "Перевод на другую карту",
+        5: "Перевод на банковский счет",
+        0: "Вернуться в главное меню"
+    }
+    operations = [card_menu, bank_account_menu][entity_type - 1]
+
+    for number, title in operations.items():
+        print(f"{number} - {title}")
 
     while True:
         try:
@@ -207,7 +201,7 @@ def choice_operation(operation: dict[int, Callable[[float], float]], entity_type
         if user_request == 0:
             return 0
 
-        if user_request not in operation:
+        if user_request not in operations:
             print("Нет такой операции")
             print()
             continue
@@ -215,14 +209,19 @@ def choice_operation(operation: dict[int, Callable[[float], float]], entity_type
         return user_request
 
 
-def execute_operation(operation: dict[int, Callable[[float], float]],
-                      user_request,
+def execute_operation(user_request,
                       current_bank_account,
                       ) -> float:
-    balance = current_bank_account['balance']
-    executed_operation = operation[user_request]
-    amount_money = executed_operation(balance)
-    return amount_money
+    current_balance = current_bank_account['balance']
+    match user_request:
+        case 1:
+            return request_money(current_balance)
+        case 2:
+            return put_money(current_balance)
+        case 3:
+            return balance(current_balance)
+        case _:
+            raise ValueError(f"Неизвестная операция - {user_request}")
 
 
 def save(user, current_bank_account, balance) -> None:
@@ -264,26 +263,30 @@ def menu() -> int:
         if user_request == 0:
             return 0
 
-        if user_request > 2:
+        if user_request not in (1,2):
             print("Нет такой операции")
             continue
 
         return user_request
 
 
-def bank_account_manager(client, operation):
-    chose_operation = choice_operation(operation, 2)
+def bank_account_manager(client):
+    chose_operation = choice_operation(2)
     match chose_operation:
         case 1 | 2 | 3:
-            bank_account_flow(client, operation, chose_operation)
+            bank_account_flow(client, chose_operation)
         case 4:
             primary_bank_account = choice_bank_account(None, client)
             bank_account = choice_bank_account(primary_bank_account['id'], client)
             transition_between_bank_accounts(client, primary_bank_account, bank_account)
+        case 0:
+            return
+        case _:
+            print("Нет такой операции")
+            return
 
 
 def bank_account_flow(client,
-                      operation,
                       chose_operation=None,
                       input_current_bank_account=None,
                       entity_type: int = 2):
@@ -291,11 +294,11 @@ def bank_account_flow(client,
     if current_bank_account is None:
         current_bank_account = choice_bank_account(current_bank_account, client)
     if chose_operation is None:
-        client_request = choice_operation(operation, entity_type)
+        client_request = choice_operation(entity_type)
     else:
         client_request = chose_operation
     while client_request:
-        balance = execute_operation(operation, client_request, current_bank_account)
+        balance = execute_operation(client_request, current_bank_account)
         save(client, current_bank_account, balance)
         return
 
@@ -327,14 +330,19 @@ def transition_between_bank_accounts(client, primary_bank_account, bank_account)
     save(client, primary_bank_account, primary_balance)
 
 
-def card_manager(client, primary_card, chose_operation, operation):
+def card_manager(client, primary_card, chose_operation):
     match chose_operation:
         case 1 | 2 | 3:
-            card_flow(client, primary_card, operation, chose_operation)
+            card_flow(client, primary_card, chose_operation)
         case 4:
             transition_between_card_and_card(client, primary_card)
         case 5:
             transition_between_card_and_bank_account(client, primary_card)
+        case 0:
+            return
+        case _:
+            print("Нет такой операции")
+            return
 
 
 def transition_between_card_and_bank_account(client, primary_card):
@@ -403,10 +411,10 @@ def get_card_bank_account(client, card):
     return current_bank_account
 
 
-def card_flow(client, card, operation, chose_operation):
+def card_flow(client, card, chose_operation):
     current_bank_account = get_card_bank_account(client, card)
 
-    bank_account_flow(client, operation, chose_operation, current_bank_account, 1)
+    bank_account_flow(client, chose_operation, current_bank_account, 1)
 
 
 def choose_card(client, primary_card):
@@ -456,15 +464,18 @@ def main() -> None:
         print(str(value_error))
         print("Обратитесь позже")
         return
+    except KeyError:
+        print("Заведите карту")
+        return
 
-    operation: dict[int, Callable[[float], float]] = get_operation()
+
     user_request = menu()
     while user_request:
         if user_request == 1:
-            chose_operation = choice_operation(operation, user_request)
-            card_manager(client, card, chose_operation, operation)
+            chose_operation = choice_operation(user_request)
+            card_manager(client, card, chose_operation)
         elif user_request == 2:
-            bank_account_manager(client, operation)
+            bank_account_manager(client)
 
         user_request = menu()
     print("Работа завершена!")
