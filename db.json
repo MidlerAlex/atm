@@ -4,15 +4,15 @@
         "bank_accounts": [
             {
                 "id": "124567891",
-                "balance": 1300.0
+                "balance": 1311.0
             },
             {
                 "id": "987654321",
-                "balance": 1050.0
+                "balance": 1060.0
             },
             {
                 "id": "835478345783",
-                "balance": 990.0
+                "balance": 970.0
             }
         ],
         "cards": [
