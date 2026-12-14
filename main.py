@@ -70,12 +70,11 @@ def request_pin_code(pin_code) -> None:
     raise ValueError("Превышен лимит ввода пин-кода")
 
 
-def request_money(amount_money: float, input_amount: float | None = None) -> float:
+def ask_number(message: str, amount_money: float | None = None) -> float | None:
     while True:
-        if input_amount is None:
-            user_request = input("Введите сумму для снятия: ")
-        else:
-            user_request = input_amount
+
+        user_request = input(message)
+
         try:
             user_request = float(user_request)
 
@@ -84,18 +83,27 @@ def request_money(amount_money: float, input_amount: float | None = None) -> flo
             continue
 
         if user_request <= 0:
-            print("Сумма должна быть положительной")
+            print("Число должно быть положительным")
             continue
 
-        if user_request > amount_money:
-            print("Недостаточно средств")
-            input_amount = None
-            continue
-        else:
-            amount_money -= user_request
-            print(f"Вы сняли со счета: {user_request:.2f}")
-            print(f"Остаток по счету: {amount_money:.2f}")
-            return amount_money
+        if amount_money is not None:
+            if user_request < amount_money:
+                print("Недостаточно средств")
+                continue
+
+        return user_request
+
+
+def request_money(amount_money: float, input_amount: float | None = None) -> float:
+    if input_amount is None:
+        user_request = ask_number("Введите сумму для снятия: ")
+    else:
+        user_request = input_amount
+
+    amount_money -= user_request
+    print(f"Вы сняли со счета: {user_request:.2f}")
+    print(f"Остаток по счету: {amount_money:.2f}")
+    return amount_money
 
 
 def put_money(amount_money: float, input_amount: float | None = None) -> float:
@@ -263,7 +271,7 @@ def menu() -> int:
         if user_request == 0:
             return 0
 
-        if user_request not in (1,2):
+        if user_request not in (1, 2):
             print("Нет такой операции")
             continue
 
@@ -467,7 +475,6 @@ def main() -> None:
     except KeyError:
         print("Заведите карту")
         return
-
 
     user_request = menu()
     while user_request:
