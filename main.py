@@ -70,30 +70,6 @@ def request_pin_code(pin_code) -> None:
     raise ValueError("Превышен лимит ввода пин-кода")
 
 
-def ask_number(message: str, amount_money: float | None = None) -> float | None:
-    while True:
-
-        user_request = input(message)
-
-        try:
-            user_request = float(user_request)
-
-        except ValueError:
-            print("Требуется ввести число")
-            continue
-
-        if user_request <= 0:
-            print("Число должно быть положительным")
-            continue
-
-        if amount_money is not None:
-            if user_request > amount_money:
-                print("Недостаточно средств")
-                continue
-
-        return user_request
-
-
 def request_money(amount_money: float, input_amount: float | None = None) -> float:
     if input_amount is None:
         user_request = ask_number("Введите сумму для снятия: ", amount_money)
@@ -403,6 +379,7 @@ def card_put_money(amount_money: float, input_amount: float) -> float:
     return amount_money
 
 
+# ПРАВИЛА
 def deposit(current_balance: float, deposit_amount: float) -> float:
     return current_balance + deposit_amount
 
@@ -411,6 +388,41 @@ def withdraw(current_balance: float, withdraw_amount: float) -> float:
     if current_balance < withdraw_amount:
         raise ValueError("Недостаточно средств")
     return current_balance - withdraw_amount
+
+
+# ИНТЕРФЕЙС
+def show_deposit(account, deposit_amount, new_balance):
+    print(f"Вы пополнили счет {account} на сумму: {deposit_amount:.2f}")
+    print(f"Остаток по счету: {new_balance:.2f}")
+
+
+def show_withdraw(account, withdraw_amount, new_balance):
+    print(f"Вы сняли со счета {account}: {withdraw_amount:.2f}")
+    print(f"Остаток по счету: {new_balance:.2f}")
+
+
+def ask_number(message: str, amount_money: float | None = None) -> float | None:
+    while True:
+
+        user_request = input(message)
+
+        try:
+            user_request = float(user_request)
+
+        except ValueError:
+            print("Требуется ввести число")
+            continue
+
+        if user_request <= 0:
+            print("Число должно быть положительным")
+            continue
+
+        if amount_money is not None:
+            if user_request > amount_money:
+                print("Недостаточно средств")
+                continue
+
+        return user_request
 
 
 def main() -> None:
