@@ -276,15 +276,6 @@ def bank_account_flow(client,
         return
 
 
-def transition_between_bank_accounts(client, primary_bank_account, bank_account):
-    user_request = ask_number("Введите сумму для снятия: ", primary_bank_account["balance"])
-
-    primary_balance = request_money(primary_bank_account["balance"], user_request)
-    bank_account_balance = put_money(bank_account["balance"], user_request)
-    save(client, bank_account, bank_account_balance)
-    save(client, primary_bank_account, primary_balance)
-
-
 def card_manager(client, primary_card, chose_operation):
     match chose_operation:
         case 1 | 2 | 3:
@@ -298,30 +289,6 @@ def card_manager(client, primary_card, chose_operation):
         case _:
             print("Нет такой операции")
             return
-
-
-def transition_between_card_and_bank_account(client, primary_card):
-    primary_bank_account = get_card_bank_account(client, primary_card)
-    bank_account = choice_bank_account(primary_bank_account["id"], client)
-
-    user_request = ask_number("Введите сумму для пополнения: ", primary_bank_account["balance"])
-
-    primary_balance = card_request_money(primary_bank_account['balance'], user_request)
-    bank_account_balance = put_money(bank_account["balance"], user_request)
-    save(client, bank_account, bank_account_balance)
-    save(client, primary_bank_account, primary_balance)
-
-
-def transition_between_card_and_card(client, primary_card):
-    card = choose_card(client, primary_card)
-    primary_bank_account = get_card_bank_account(client, primary_card)
-    card_bank_account = get_card_bank_account(client, card)
-    user_request = ask_number("Введите сумму для пополнения: ", primary_bank_account["balance"])
-
-    primary_balance = card_request_money(primary_bank_account['balance'], user_request)
-    card_balance = card_put_money(card_bank_account['balance'], user_request)
-    save(client, primary_bank_account, primary_balance)
-    save(client, card_bank_account, card_balance)
 
 
 def get_card_bank_account(client, card):
@@ -390,18 +357,24 @@ def withdraw(current_balance: float, withdraw_amount: float) -> float:
     return current_balance - withdraw_amount
 
 
+def transfer(from_balance: float | int, to_balance: float | int, transfer_amount: float) -> tuple:
+    new_from_balance = withdraw(from_balance, transfer_amount)
+    new_to_balance = deposit(to_balance, transfer_amount)
+    return new_from_balance, new_to_balance
+
+
 # ИНТЕРФЕЙС
 def show_deposit(account, deposit_amount, new_balance):
-    print(f"Вы пополнили счет {account} на сумму: {deposit_amount:.2f}")
+    print(f"Вы пополнили счет {account['id']} на сумму: {deposit_amount:.2f}")
     print(f"Остаток по счету: {new_balance:.2f}")
 
 
 def show_withdraw(account, withdraw_amount, new_balance):
-    print(f"Вы сняли со счета {account}: {withdraw_amount:.2f}")
+    print(f"Вы сняли со счета {account['id']}: {withdraw_amount:.2f}")
     print(f"Остаток по счету: {new_balance:.2f}")
 
 
-def ask_number(message: str, amount_money: float | None = None) -> float | None:
+def ask_number(message: str, amount_money: float) -> float:
     while True:
 
         user_request = input(message)
@@ -423,6 +396,37 @@ def ask_number(message: str, amount_money: float | None = None) -> float | None:
                 continue
 
         return user_request
+
+
+# СЦЕНАРИИ
+def do_transfer(client, from_account: dict[str, Any], to_account: dict[str, Any]) -> None:
+    transfer_amount = ask_number("Введите сумму перевода: ", from_account["balance"])
+
+    new_from_balance, new_to_balance = transfer(from_account["balance"], to_account["balance"], transfer_amount)
+
+    save(client, from_account, new_from_balance)
+    save(client, to_account, new_to_balance)
+
+    show_withdraw(from_account, transfer_amount, new_from_balance)
+    show_deposit(to_account, transfer_amount, new_to_balance)
+
+
+def transition_between_card_and_bank_account(client, primary_card):
+    primary_bank_account = get_card_bank_account(client, primary_card)
+    bank_account = choice_bank_account(primary_bank_account["id"], client)
+
+    do_transfer(client, primary_bank_account, bank_account)
+
+
+def transition_between_card_and_card(client, primary_card):
+    card = choose_card(client, primary_card)
+    primary_bank_account = get_card_bank_account(client, primary_card)
+    card_bank_account = get_card_bank_account(client, card)
+    do_transfer(client, primary_bank_account, card_bank_account)
+
+
+def transition_between_bank_accounts(client, primary_bank_account, bank_account):
+    do_transfer(client, primary_bank_account, bank_account)
 
 
 def main() -> None:
