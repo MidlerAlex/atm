@@ -96,7 +96,7 @@ def ask_number(message: str, amount_money: float | None = None) -> float | None:
 
 def request_money(amount_money: float, input_amount: float | None = None) -> float:
     if input_amount is None:
-        user_request = ask_number("Введите сумму для снятия: ")
+        user_request = ask_number("Введите сумму для снятия: ", amount_money)
     else:
         user_request = input_amount
 
@@ -108,7 +108,7 @@ def request_money(amount_money: float, input_amount: float | None = None) -> flo
 
 def put_money(amount_money: float, input_amount: float | None = None) -> float:
     if input_amount is None:
-        user_request = ask_number("Введите сумму для пополнения: ")
+        user_request = ask_number("Введите сумму для пополнения: ", amount_money)
     else:
         user_request = input_amount
 
@@ -401,6 +401,16 @@ def card_put_money(amount_money: float, input_amount: float) -> float:
     print(f"Вы пополнили счет на сумму: {input_amount:.2f}")
     print(f"Остаток по счету: {amount_money:.2f}")
     return amount_money
+
+
+def deposit(current_balance: float, deposit_amount: float) -> float:
+    return current_balance + deposit_amount
+
+
+def withdraw(current_balance: float, withdraw_amount: float) -> float:
+    if current_balance < withdraw_amount:
+        raise ValueError("Недостаточно средств")
+    return current_balance - withdraw_amount
 
 
 def main() -> None:
