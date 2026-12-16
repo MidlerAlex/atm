@@ -87,7 +87,7 @@ def ask_number(message: str, amount_money: float | None = None) -> float | None:
             continue
 
         if amount_money is not None:
-            if user_request < amount_money:
+            if user_request > amount_money:
                 print("Недостаточно средств")
                 continue
 
@@ -107,26 +107,15 @@ def request_money(amount_money: float, input_amount: float | None = None) -> flo
 
 
 def put_money(amount_money: float, input_amount: float | None = None) -> float:
-    while True:
-        if input_amount is None:
-            user_request = input("Введите сумму для пополнения: ")
-        else:
-            user_request = input_amount
-        try:
-            user_request = float(user_request)
+    if input_amount is None:
+        user_request = ask_number("Введите сумму для пополнения: ")
+    else:
+        user_request = input_amount
 
-        except ValueError:
-            print("Требуется ввести число")
-            continue
-
-        if user_request <= 0:
-            print("Сумма должна быть положительной")
-
-        else:
-            amount_money += user_request
-            print(f"Вы пополнили счет на сумму: {user_request:.2f}")
-            print(f"Остаток по счету: {amount_money:.2f}")
-            return amount_money
+    amount_money += user_request
+    print(f"Вы пополнили счет на сумму: {user_request:.2f}")
+    print(f"Остаток по счету: {amount_money:.2f}")
+    return amount_money
 
 
 def balance(amount_money: float) -> float:
@@ -312,25 +301,7 @@ def bank_account_flow(client,
 
 
 def transition_between_bank_accounts(client, primary_bank_account, bank_account):
-    user_request = input("Введите сумму для снятия: ")
-
-    while True:
-        try:
-            user_request = float(user_request)
-
-        except ValueError:
-            print("Требуется ввести число")
-
-        if user_request <= 0:
-            print("Сумма должна быть положительной")
-
-        if primary_bank_account["balance"] < user_request:
-            print("Не хватает средств")
-
-        else:
-            break
-
-        user_request = input("Введите сумму для снятия: ")
+    user_request = ask_number("Введите сумму для снятия: ", primary_bank_account["balance"])
 
     primary_balance = request_money(primary_bank_account["balance"], user_request)
     bank_account_balance = put_money(bank_account["balance"], user_request)
@@ -356,23 +327,8 @@ def card_manager(client, primary_card, chose_operation):
 def transition_between_card_and_bank_account(client, primary_card):
     primary_bank_account = get_card_bank_account(client, primary_card)
     bank_account = choice_bank_account(primary_bank_account["id"], client)
-    user_request = input("Введите сумму для пополнения: ")
 
-    while True:
-        try:
-            user_request = float(user_request)
-
-        except ValueError:
-            print("Требуется ввести число")
-        if user_request <= 0:
-            print("Сумма должна быть положительной")
-
-        if primary_bank_account["balance"] < user_request:
-            print("Не хватает средств")
-
-        else:
-            break
-        user_request = input("Введите сумму для пополнения: ")
+    user_request = ask_number("Введите сумму для пополнения: ", primary_bank_account["balance"])
 
     primary_balance = card_request_money(primary_bank_account['balance'], user_request)
     bank_account_balance = put_money(bank_account["balance"], user_request)
@@ -384,24 +340,7 @@ def transition_between_card_and_card(client, primary_card):
     card = choose_card(client, primary_card)
     primary_bank_account = get_card_bank_account(client, primary_card)
     card_bank_account = get_card_bank_account(client, card)
-    user_request = input("Введите сумму для пополнения: ")
-
-    while True:
-        try:
-            user_request = float(user_request)
-        except ValueError:
-            print("Требуется ввести число")
-
-        if user_request <= 0:
-            print("Сумма должна быть положительной")
-
-        if primary_bank_account["balance"] < user_request:
-            print("Не хватает средств")
-
-        else:
-            break
-
-        user_request = input("Введите сумму для пополнения: ")
+    user_request = ask_number("Введите сумму для пополнения: ", primary_bank_account["balance"])
 
     primary_balance = card_request_money(primary_bank_account['balance'], user_request)
     card_balance = card_put_money(card_bank_account['balance'], user_request)
